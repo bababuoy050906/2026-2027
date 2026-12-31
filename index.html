@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f1e8d6">
   <title>A little New Year letter</title>
+  <!-- SKIP BUTTON: content="[y]" shows it, content="[x]" removes it -->
+  <meta name="skip-button" content="[y]">
   <link rel="stylesheet" href="css/styles.css">
   <script src="content.js"></script>
 </head>
@@ -17,6 +19,7 @@
       <button id="beginButton" class="text-button">Tap to begin</button>
       <div id="countdown" class="countdown" aria-live="polite">00 : 00 : 00</div>
       <p class="timer-note">until a new chapter begins</p>
+      <button id="skipButton" class="text-button hidden">Skip</button>
     </section>
 
     <section id="envelopeScene" class="scene envelope-scene hidden">
@@ -79,6 +82,6 @@
     </section>
   </main>
   <div id="haze" class="haze"></div>
-  <script src="js/main.js"></script>
+  <script src="js/main.js?v=2"></script>
 </body>
 </html>

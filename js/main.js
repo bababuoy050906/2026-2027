@@ -1,5 +1,5 @@
 (() => {
-  const C = window.CONTENT;
+  const C = CONTENT;
   const $ = (id) => document.getElementById(id);
   const timerScene=$('timerScene'), envelopeScene=$('envelopeScene'), letterScene=$('letterScene');
   let audioCtx=null, timerStarted=false, secondsLeft=0, timerHandle=null, startedAt=0;
@@ -27,6 +27,17 @@
     }
   }
   $('beginButton').addEventListener('click',startTimer);
+  // Show the real time left before the first tap.
+  $('countdown').textContent=formatTime(C.timerMode==='date'?new Date(C.targetDate).getTime()-Date.now():(Number(C.timerSeconds)||10)*1000);
+  // Skip button: controlled by the "skip-button" line in index.html.
+  if(document.querySelector('meta[name="skip-button"]')?.content.trim().toLowerCase()==='[y]'){
+    $('skipButton').classList.remove('hidden');
+    $('skipButton').addEventListener('click',()=>{
+      clearInterval(timerHandle);audio();
+      timerScene.classList.add('hidden');letterScene.classList.remove('hidden');
+      window.scrollTo(0,0);initializeLetter();
+    });
+  }
   if(C.timerMode==='date' && new Date(C.targetDate).getTime()<=Date.now()){timerScene.classList.add('hidden');showEnvelope();}
   const flowerFiles=[
     'babys_breath_01.png','babys_breath_02.png','babys_breath_05.png','babys_breath_06.png','babys_breath_07.png','babys_breath_09.png','babys_breath_12.png','babys_breath_13.png','babys_breath_14.png','babys_breath_18.png',
