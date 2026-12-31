@@ -61,3 +61,4 @@ body{background:#f2e8d5}
 .song-mount{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px));transform:translateX(-50%);opacity:0;pointer-events:none;z-index:9999}
 .song-mount.show{opacity:1;pointer-events:auto}
 .song-mount iframe,.song-mount audio{display:block;width:100%;border:0;border-radius:12px}
+

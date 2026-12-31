@@ -5,7 +5,7 @@ const CONTENT = {
   fromName: "[paste your name here]",
   pageTitle: "Happy New Year 2027",
 
-  songLink: "https://open.spotify.com/track/5BD8R2Pia1PVgigtXzNRgf", // Spotify track, YouTube or direct MP3 link; plays when the envelope is tapped
+  songLink: "https://youtu.be/j5vKyOeD1_M", // YouTube or direct MP3 link; plays from the start when the envelope is tapped
   songTitle: "Ears and Rhymes",
   songArtist: "December Avenue",
 
@@ -29,3 +29,4 @@ const CONTENT = {
     "[paste gif 3 link here]"
   ]
 };
+

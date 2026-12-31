@@ -7,7 +7,8 @@
   let audioCtx=null, timerStarted=false, secondsLeft=0, timerHandle=null, startedAt=0;
   function audio(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }
   function tone(freq=720,duration=.055,volume=.025,type='sine'){
-    try{const a=audio(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(volume,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration);}catch(e){}
+    if(!audioCtx||audioCtx.state!=='running')return;
+    try{const a=audioCtx,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(volume,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration);}catch(e){}
   }
   function showEnvelope(){clearInterval(timerHandle);timerScene.classList.add('hidden');envelopeScene.classList.remove('hidden');}
   function formatTime(ms){
@@ -15,7 +16,7 @@
     return d?`${d}d  ${String(h).padStart(2,'0')} : ${String(m).padStart(2,'0')} : ${String(s).padStart(2,'0')}`:`${String(h).padStart(2,'0')} : ${String(m).padStart(2,'0')} : ${String(s).padStart(2,'0')}`;
   }
   function startTimer(){
-    if(timerStarted)return;timerStarted=true;audio();$('beginButton').textContent='The countdown has begun';
+    if(timerStarted)return;timerStarted=true;
     if(C.timerMode==='date'){
       const target=new Date(C.targetDate).getTime();
       if(!Number.isFinite(target)||target<=Date.now()){showEnvelope();return;}
@@ -28,9 +29,8 @@
       tick();timerHandle=setInterval(tick,100);
     }
   }
-  $('beginButton').addEventListener('click',startTimer);
-  // Show the real time left before the first tap.
-  $('countdown').textContent=formatTime(C.timerMode==='date'?new Date(C.targetDate).getTime()-Date.now():(Number(C.timerSeconds)||10)*1000);
+  // The countdown is live as soon as the page opens. The first tap anywhere turns on its ticking sound.
+  document.addEventListener('pointerdown',()=>audio(),{once:true});
   // Skip button: controlled by the "skip-button" line in index.html.
   if(document.querySelector('meta[name="skip-button"]')?.content.trim().toLowerCase()==='[y]'){
     $('skipButton').classList.remove('hidden');
@@ -39,7 +39,6 @@
       audio();showEnvelope();
     });
   }
-  if(C.timerMode==='date' && new Date(C.targetDate).getTime()<=Date.now()){timerScene.classList.add('hidden');showEnvelope();}
   // Flower artwork is intentionally repeated in a dense, full-screen collage.
   // The video uses a wave of blossoms that becomes a wall of flowers, not a few scattered sprites.
   const babyBreath=['babys_breath_01.png','babys_breath_02.png','babys_breath_05.png','babys_breath_06.png','babys_breath_07.png','babys_breath_09.png','babys_breath_12.png','babys_breath_13.png','babys_breath_14.png','babys_breath_18.png'];
@@ -116,43 +115,36 @@
     });
     setupNightSky();
   }
-  // Song: starts from the envelope tap. If the browser blocks that, a small player appears.
+  // Song: always from 0:00, started by the envelope tap, with the player never shown.
+  // If the browser blocks that, later taps try again until the song has started.
   const songLink=String(C.songLink||'').trim();
-  const spotifyId=(songLink.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]+)/i)||[])[1]||null;
-  let audioElement=null,spotify=null,isPlaying=false,songRequested=false;
+  let audioElement=null,ytPlayer=null,ytReady=false,isPlaying=false,songRequested=false,hasPlayed=false;
   function youtubeId(url){
     try{const u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);if(!u.hostname.includes('youtube'))return null;if(u.pathname.includes('/shorts/'))return u.pathname.split('/shorts/')[1].split('/')[0];return u.searchParams.get('v');}catch(e){return null;}
   }
+  const ytId=youtubeId(songLink);
   function songState(playing){
     isPlaying=playing;
     document.querySelector('.cassette').classList.toggle('playing',playing);
     $('songStatus').textContent=playing?'now playing':'one song, saved for you';
-    if(playing)$('songMount').classList.remove('show');
-  }
-  function showPlayer(){
-    if(isPlaying)return;
-    $('songMount').classList.add('show');
-    $('songStatus').textContent='tap the player below to start the song';
-  }
-  function addFrame(src,height,title){
-    const f=document.createElement('iframe');f.src=src;f.height=height;f.title=title;f.allow='autoplay; encrypted-media';
-    $('songMount').innerHTML='';$('songMount').appendChild(f);
+    if(playing)hasPlayed=true;
   }
   // Loads the player ahead of time so it is ready when the envelope is tapped.
   function prepareSong(){
     if(isPlaceholder(songLink)){$('songStatus').textContent='add your song link in content.js';return;}
-    if(spotifyId){
+    if(ytId){
       const slot=document.createElement('div');$('songMount').appendChild(slot);
-      window.onSpotifyIframeApiReady=(api)=>{
-        api.createController(slot,{uri:`spotify:track:${spotifyId}`,width:'100%',height:80},(controller)=>{
-          spotify=controller;
-          controller.addListener('playback_update',e=>songState(!e.data.isPaused));
-          controller.addListener('ready',()=>{if(songRequested&&!isPlaying)controller.play();});
-        });
+      window.onYouTubeIframeAPIReady=()=>{
+        ytPlayer=new YT.Player(slot,{videoId:ytId,width:'100%',height:200,
+          playerVars:{start:0,playsinline:1,rel:0,controls:0},
+          events:{
+            onReady:()=>{ytReady=true;if(songRequested)ytPlayer.playVideo();},
+            onStateChange:e=>songState(e.data===1)
+          }});
       };
-      const script=document.createElement('script');script.src='https://open.spotify.com/embed/iframe-api/v1';script.async=true;
+      const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;
       document.body.appendChild(script);
-    }else if(!youtubeId(songLink)){
+    }else{
       audioElement=new Audio(songLink);audioElement.preload='auto';
       audioElement.addEventListener('playing',()=>songState(true));
       audioElement.addEventListener('pause',()=>songState(false));
@@ -162,23 +154,13 @@
   // Must run directly inside the tap, or browsers refuse to play sound.
   function playSong(){
     if(isPlaceholder(songLink)||songRequested)return;songRequested=true;
-    const yt=youtubeId(songLink);
-    if(spotifyId){
-      if(spotify)spotify.play();
-      // Once the letter is showing, offer the player if nothing has started.
-      setTimeout(()=>{
-        if(isPlaying)return;
-        if(!spotify)addFrame(`https://open.spotify.com/embed/track/${spotifyId}`,80,'Song player');
-        showPlayer();
-      },6500);
-    }else if(yt){
-      addFrame(`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&playsinline=1`,200,'Song player');
-      // YouTube can't report back here, so keep its player visible.
-      setTimeout(()=>$('songMount').classList.add('show'),6500);
-    }else{
-      audioElement.play().catch(()=>{audioElement.controls=true;$('songMount').appendChild(audioElement);setTimeout(showPlayer,6500);});
-    }
+    startSong();
   }
+  function startSong(){
+    if(ytId){if(ytReady)ytPlayer.playVideo();}
+    else audioElement.play().catch(()=>{});
+  }
+  document.addEventListener('click',()=>{if(songRequested&&!hasPlayed)startSong();});
   prepareSong();
   let nightReady=false,firstFirework=false,particles=[],canvas,ctx,raf=null, lastPointer=null, pointerStart=null;
   function setupNightSky(){
@@ -258,6 +240,5 @@
     exploded.forEach(p=>burst(p.x,p.y));
     if(particles.length)raf=requestAnimationFrame(animate);else{ctx.clearRect(0,0,innerWidth,innerHeight);raf=null;}
   }
-  // On the first load, a date countdown already in the past opens directly to the envelope.
-  if(C.timerMode==='date' && new Date(C.targetDate).getTime()<=Date.now()) showEnvelope();
+  startTimer();
 })();

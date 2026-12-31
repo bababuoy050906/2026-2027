@@ -8,7 +8,7 @@
   <!-- SKIP BUTTON: content="[y]" shows it, content="[x]" removes it -->
   <meta name="skip-button" content="[y]">
   <link rel="stylesheet" href="css/styles.css?v=5">
-  <script src="content.js?v=7"></script>
+  <script src="content.js?v=8"></script>
 </head>
 <body>
   <main id="experience">
@@ -16,7 +16,6 @@
       <div class="paper-specks"></div>
       <div class="tiny-flower flower-a">✿</div><div class="tiny-flower flower-b">❀</div>
       <p class="eyebrow">A little something, just for you</p>
-      <button id="beginButton" class="text-button">Tap to begin</button>
       <div id="countdown" class="countdown" aria-live="polite">00 : 00 : 00</div>
       <p class="timer-note">until a new chapter begins</p>
       <button id="skipButton" class="text-button hidden">Skip</button>
@@ -80,8 +79,8 @@
   </main>
   <div id="flowerBurst" class="flower-transition" aria-hidden="true"></div>
   <div id="haze" class="haze"></div>
-  <!-- Song player: stays invisible unless the browser blocks automatic playback -->
+  <!-- Song player: always invisible -->
   <div id="songMount" class="song-mount"></div>
-  <script src="js/main.js?v=8"></script>
+  <script src="js/main.js?v=10"></script>
 </body>
 </html>
