@@ -1,16 +1,21 @@
-// Personalize your letter here. Replace the placeholder text.
+// Personalize your letter here. Replace each [paste ... here] with your own text or link.
+// Keep the quotes (or backticks) around it.
 const CONTENT = {
-  toName: "Recipient name",
-  fromName: "Your name",
+  toName: "[paste recipient name here]",
+  fromName: "[paste your name here]",
   pageTitle: "Happy New Year 2027",
 
-  songLink: "", // YouTube link or direct MP3 URL
-  songTitle: "Song title",
-  songArtist: "Artist",
+  songLink: "https://open.spotify.com/track/5BD8R2Pia1PVgigtXzNRgf", // Spotify track, YouTube or direct MP3 link; plays when the envelope is tapped
+  songTitle: "Ears and Rhymes",
+  songArtist: "December Avenue",
 
-  letter: `Write your first paragraph here.
+  letter: `[paste letter part 1 here]
 
-Write your next paragraph here. A blank line starts a new paragraph.`,
+[paste letter part 2 here]
+
+[paste letter part 3 here]`, // a blank line starts a new paragraph
+
+  signOff: "with all my love ♡",
 
   finalMessage: "Happy New Year!",
 
@@ -19,8 +24,8 @@ Write your next paragraph here. A blank line starts a new paragraph.`,
   timerSeconds: 10,
 
   gifs: [
-    "assets/gifs/gif-01.gif",
-    "assets/gifs/gif-02.gif",
-    "assets/gifs/gif-03.gif"
+    "[paste gif 1 link here]",
+    "[paste gif 2 link here]",
+    "[paste gif 3 link here]"
   ]
 };

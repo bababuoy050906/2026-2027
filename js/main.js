@@ -1,6 +1,8 @@
 (() => {
   const C = CONTENT;
   const $ = (id) => document.getElementById(id);
+  // True when a value is empty or still a "[paste ... here]" placeholder.
+  const isPlaceholder = (v) => !String(v||'').trim() || /^\[paste[^\]]*\]$/i.test(String(v).trim());
   const timerScene=$('timerScene'), envelopeScene=$('envelopeScene'), letterScene=$('letterScene');
   let audioCtx=null, timerStarted=false, secondsLeft=0, timerHandle=null, startedAt=0;
   function audio(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }
@@ -48,7 +50,7 @@
   const preloaded=[...babyBreath,...chrysanthemums,...accents].map(f=>{const im=new Image();im.src=`assets/flowers/${f}`;return im;});
   let opening=false;
   function openEnvelope(){
-    if(opening)return;opening=true;audio();
+    if(opening)return;opening=true;audio();playSong();
     $('envelopeTap').classList.add('opened');
     $('envelopeTap').querySelector('.envelope').classList.add('open');
     // Let the flap open first, then bloom out of the envelope.
@@ -93,6 +95,7 @@
 
   function initializeLetter(){
     $('toName').textContent=C.toName;$('fromName').textContent=C.fromName;$('pageTitle').textContent=C.pageTitle;
+    $('signOff').textContent=C.signOff||'';
     $('songTitle').textContent=C.songTitle;$('songArtist').textContent=C.songArtist;
     const text=$('letterText');text.innerHTML='';
     String(C.letter||'').replace(/\r/g,'').split(/\n\s*\n/).forEach(par=>{
@@ -104,33 +107,79 @@
       frame.style.setProperty('--tilt',`${(i%2?1:-1)*(1+Math.random()*3)}deg`);
       frame.style.setProperty('--w',`${145+Math.random()*50}px`);
       frame.style.setProperty('--align',i%2?'flex-end':'flex-start');
-      const img=document.createElement('img');img.src=src;img.alt=`Memory ${i+1}`;
-      img.onerror=()=>{frame.innerHTML='<div class="gif-placeholder">a little moment<br>to remember ♡</div>';};
+      const showEmpty=()=>{frame.innerHTML='<div class="gif-placeholder">a little moment<br>to remember ♡</div>';};
+      // Unfilled slots show the decorative frame without requesting a file.
+      if(isPlaceholder(src)){showEmpty();rail.appendChild(frame);return;}
+      const img=document.createElement('img');img.src=String(src).trim();img.alt=`Memory ${i+1}`;
+      img.onerror=showEmpty;
       frame.appendChild(img);rail.appendChild(frame);
     });
-    setupSong();setupNightSky();
+    setupNightSky();
   }
-  let audioElement=null,ytFrame=null,isPlaying=false;
+  // Song: starts from the envelope tap. If the browser blocks that, a small player appears.
+  const songLink=String(C.songLink||'').trim();
+  const spotifyId=(songLink.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]+)/i)||[])[1]||null;
+  let audioElement=null,spotify=null,isPlaying=false,songRequested=false;
   function youtubeId(url){
-    try{const u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);if(u.pathname.includes('/shorts/'))return u.pathname.split('/shorts/')[1].split('/')[0];return u.searchParams.get('v');}catch(e){return null;}
+    try{const u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1);if(!u.hostname.includes('youtube'))return null;if(u.pathname.includes('/shorts/'))return u.pathname.split('/shorts/')[1].split('/')[0];return u.searchParams.get('v');}catch(e){return null;}
   }
-  function setupSong(){
-    const link=String(C.songLink||'');const button=$('playButton'),status=$('songStatus');
-    if(!link||link.includes('[paste')){button.disabled=true;status.textContent='add your song link in content.js';return;}
-    const id=youtubeId(link);
-    button.addEventListener('click',()=>{
-      if(id){
-        if(!ytFrame){ytFrame=document.createElement('iframe');ytFrame.allow='autoplay; encrypted-media';ytFrame.title='Song player';ytFrame.width='1';ytFrame.height='1';ytFrame.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&enablejsapi=1`; $('songMount').appendChild(ytFrame);isPlaying=true;}
-        else{ytFrame.contentWindow.postMessage(JSON.stringify({event:'command',func:isPlaying?'pauseVideo':'playVideo',args:[]}),'*');isPlaying=!isPlaying;}
-      }else{
-        if(!audioElement){audioElement=new Audio(link);audioElement.preload='none';audioElement.addEventListener('error',()=>status.textContent='This song link could not be played. You can still enjoy the letter.');}
-        if(isPlaying){audioElement.pause();isPlaying=false;}else{audioElement.play().then(()=>{isPlaying=true;}).catch(()=>{status.textContent='This song link could not be played. You can still enjoy the letter.';});}
-      }
-      button.textContent=isPlaying?'Ⅱ':'▶';button.setAttribute('aria-label',isPlaying?'Pause song':'Play song');$('cassetteCard')?.classList.toggle('playing',isPlaying);document.querySelector('.cassette').classList.toggle('playing',isPlaying);
-      if(isPlaying)status.textContent='now playing';else status.textContent='one song, saved for you';
-    });
-    if(!id){audioElement=new Audio(link);audioElement.addEventListener('ended',()=>{isPlaying=false;button.textContent='▶';document.querySelector('.cassette').classList.remove('playing');});}
+  function songState(playing){
+    isPlaying=playing;
+    document.querySelector('.cassette').classList.toggle('playing',playing);
+    $('songStatus').textContent=playing?'now playing':'one song, saved for you';
+    if(playing)$('songMount').classList.remove('show');
   }
+  function showPlayer(){
+    if(isPlaying)return;
+    $('songMount').classList.add('show');
+    $('songStatus').textContent='tap the player below to start the song';
+  }
+  function addFrame(src,height,title){
+    const f=document.createElement('iframe');f.src=src;f.height=height;f.title=title;f.allow='autoplay; encrypted-media';
+    $('songMount').innerHTML='';$('songMount').appendChild(f);
+  }
+  // Loads the player ahead of time so it is ready when the envelope is tapped.
+  function prepareSong(){
+    if(isPlaceholder(songLink)){$('songStatus').textContent='add your song link in content.js';return;}
+    if(spotifyId){
+      const slot=document.createElement('div');$('songMount').appendChild(slot);
+      window.onSpotifyIframeApiReady=(api)=>{
+        api.createController(slot,{uri:`spotify:track:${spotifyId}`,width:'100%',height:80},(controller)=>{
+          spotify=controller;
+          controller.addListener('playback_update',e=>songState(!e.data.isPaused));
+          controller.addListener('ready',()=>{if(songRequested&&!isPlaying)controller.play();});
+        });
+      };
+      const script=document.createElement('script');script.src='https://open.spotify.com/embed/iframe-api/v1';script.async=true;
+      document.body.appendChild(script);
+    }else if(!youtubeId(songLink)){
+      audioElement=new Audio(songLink);audioElement.preload='auto';
+      audioElement.addEventListener('playing',()=>songState(true));
+      audioElement.addEventListener('pause',()=>songState(false));
+      audioElement.addEventListener('error',()=>$('songStatus').textContent='This song link could not be played. You can still enjoy the letter.');
+    }
+  }
+  // Must run directly inside the tap, or browsers refuse to play sound.
+  function playSong(){
+    if(isPlaceholder(songLink)||songRequested)return;songRequested=true;
+    const yt=youtubeId(songLink);
+    if(spotifyId){
+      if(spotify)spotify.play();
+      // Once the letter is showing, offer the player if nothing has started.
+      setTimeout(()=>{
+        if(isPlaying)return;
+        if(!spotify)addFrame(`https://open.spotify.com/embed/track/${spotifyId}`,80,'Song player');
+        showPlayer();
+      },6500);
+    }else if(yt){
+      addFrame(`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&playsinline=1`,200,'Song player');
+      // YouTube can't report back here, so keep its player visible.
+      setTimeout(()=>$('songMount').classList.add('show'),6500);
+    }else{
+      audioElement.play().catch(()=>{audioElement.controls=true;$('songMount').appendChild(audioElement);setTimeout(showPlayer,6500);});
+    }
+  }
+  prepareSong();
   let nightReady=false,firstFirework=false,particles=[],canvas,ctx,raf=null, lastPointer=null, pointerStart=null;
   function setupNightSky(){
     canvas=$('fireworksCanvas');ctx=canvas.getContext('2d');resizeCanvas();window.addEventListener('resize',resizeCanvas);
