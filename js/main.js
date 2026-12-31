@@ -113,11 +113,13 @@
   function setupNightSky(){
     canvas=$('fireworksCanvas');ctx=canvas.getContext('2d');resizeCanvas();window.addEventListener('resize',resizeCanvas);
     const onScroll=()=>{
-      const max=document.documentElement.scrollHeight-window.innerHeight;
-      const progress=max>0?window.scrollY/max:0;
-      $('nightOverlay').style.opacity=String(Math.max(0,Math.min(1,(progress-.68)/.27)));
-      if(progress>.88){$('fireworkLayer').classList.remove('hidden');$('fireworkLayer').classList.add('active');nightReady=true;}
-      else if(!firstFirework){$('fireworkLayer').classList.add('hidden');$('fireworkLayer').classList.remove('active');}
+      // Night starts only once the letter AND the last GIF have scrolled off the top.
+      const bottoms=[document.querySelector('.letter-paper'),$('gifRail').lastElementChild]
+        .filter(Boolean).map(el=>el.getBoundingClientRect().bottom);
+      nightReady=Math.max(...bottoms)<=0;
+      $('nightOverlay').style.opacity=nightReady?'1':'0';
+      $('fireworkLayer').classList.toggle('hidden',!nightReady);
+      $('fireworkLayer').classList.toggle('active',nightReady);
     };
     window.addEventListener('scroll',onScroll,{passive:true});onScroll();
     const layer=$('fireworkLayer');
@@ -132,26 +134,58 @@
     layer.addEventListener('pointercancel',()=>pointerStart=null);
   }
   function resizeCanvas(){if(!canvas)return;const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.floor(innerWidth*dpr);canvas.height=Math.floor(innerHeight*dpr);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(dpr,0,0,dpr,0,0);}
+  // Laser-pointer look: each particle drags a tapered neon trail that burns away from the tail.
+  const LASERS=['#ff2d55','#ff9f0a','#ffe620','#32ff7e','#18dcff','#4d7cff','#c44dff','#ff4fd8'];
+  const TRAIL_MS=420;
+  const pick=()=>LASERS[Math.floor(Math.random()*LASERS.length)];
   function launch(x,y){
     const sx=x,sy=innerHeight+8,dx=x+(Math.random()-.5)*80,dy=Math.max(70,y);
-    particles.push({type:'rocket',x:sx,y:sy,tx:dx,ty:dy,vx:(dx-sx)/34,vy:(dy-sy)/34,life:34});
+    particles.push({type:'rocket',x:sx,y:sy,vx:(dx-sx)/34,vy:(dy-sy)/34,life:34,color:pick(),size:4.5,trail:[]});
     tone(240,.18,.035,'sawtooth');
-    if(!raf)animate();
+    if(!raf)raf=requestAnimationFrame(animate);
   }
   function burst(x,y){
-    const palette=['#ffe9b2','#f8a9b6','#e7d1ff','#a8d9d0','#fff4e0','#f6c66e'];
-    for(let i=0;i<78;i++){const a=Math.random()*Math.PI*2,s=1.2+Math.random()*4.2;particles.push({type:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:50+Math.random()*35,max:85,color:palette[Math.floor(Math.random()*palette.length)],size:1+Math.random()*2.3});}
+    for(let i=0;i<78;i++){const a=Math.random()*Math.PI*2,s=1.2+Math.random()*4.2;particles.push({type:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:50+Math.random()*35,color:pick(),size:2+Math.random()*2,trail:[]});}
     tone(110+Math.random()*80,.35,.045,'triangle');
   }
+  function drawLaser(p,now){
+    const t=p.trail,n=t.length;if(!n)return;
+    ctx.strokeStyle=ctx.fillStyle=p.color;
+    // soft glow around the whole beam
+    ctx.globalAlpha=.18;ctx.lineWidth=p.size*3;ctx.beginPath();ctx.moveTo(t[0].x,t[0].y);
+    for(const q of t)ctx.lineTo(q.x,q.y);
+    ctx.stroke();
+    // solid beam, thin at the tail and full at the tip
+    ctx.globalAlpha=1;
+    for(let i=1;i<n;i++){
+      const k=Math.max(0,1-(now-t[i].t)/TRAIL_MS)*(i/(n-1));
+      ctx.lineWidth=p.size*k;ctx.beginPath();ctx.moveTo(t[i-1].x,t[i-1].y);ctx.lineTo(t[i].x,t[i].y);ctx.stroke();
+    }
+    // bright dot at the tip while the particle is alive
+    if(p.life>0){
+      ctx.beginPath();ctx.arc(p.x,p.y,p.size*.75,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.size*.3,0,Math.PI*2);ctx.fill();
+    }
+  }
   function animate(){
+    const now=performance.now();
     ctx.clearRect(0,0,innerWidth,innerHeight);
-    particles=particles.filter(p=>p.life>0);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    const exploded=[];
     for(const p of particles){
-      if(p.type==='rocket'){p.x+=p.vx;p.y+=p.vy;p.life--;ctx.fillStyle='#ffe7ad';ctx.beginPath();ctx.arc(p.x,p.y,2.2,0,Math.PI*2);ctx.fill();if(p.life<=0)burst(p.x,p.y);}
-      else{p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.vx*=.985;p.vy*=.985;p.life--;ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}
+      if(p.life>0){
+        p.x+=p.vx;p.y+=p.vy;p.life--;
+        if(p.type==='spark'){p.vy+=.035;p.vx*=.985;p.vy*=.985;}
+        p.trail.push({x:p.x,y:p.y,t:now});
+        if(p.life<=0&&p.type==='rocket')exploded.push(p);
+      }
+      while(p.trail.length&&now-p.trail[0].t>TRAIL_MS)p.trail.shift();
+      drawLaser(p,now);
     }
     ctx.globalAlpha=1;
-    if(particles.length)raf=requestAnimationFrame(animate);else{cancelAnimationFrame(raf);raf=null;}
+    particles=particles.filter(p=>p.life>0||p.trail.length);
+    exploded.forEach(p=>burst(p.x,p.y));
+    if(particles.length)raf=requestAnimationFrame(animate);else{ctx.clearRect(0,0,innerWidth,innerHeight);raf=null;}
   }
   // On the first load, a date countdown already in the past opens directly to the envelope.
   if(C.timerMode==='date' && new Date(C.targetDate).getTime()<=Date.now()) showEnvelope();
