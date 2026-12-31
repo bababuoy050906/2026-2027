@@ -51,36 +51,42 @@
     if(opening)return;opening=true;audio();
     $('envelopeTap').classList.add('opened');
     $('envelopeTap').querySelector('.envelope').classList.add('open');
+    // Let the flap open first, then bloom out of the envelope.
+    setTimeout(bloom,900);
+  }
+  // Animated with element.animate() and plain pixel values (no CSS variables in keyframes), so iPad browsers fill the whole screen.
+  function bloom(){
     const burst=$('flowerBurst'); burst.innerHTML=''; burst.classList.add('active');
-    // Staggered, overlapping target positions guarantee edge-to-edge coverage on phones and desktop.
-    const cols=Math.max(5,Math.ceil(innerWidth/105)), rows=Math.max(4,Math.ceil(innerHeight/118));
-    const cells=[];
-    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)cells.push({x:(col+.5)*innerWidth/cols+(Math.random()-.5)*70,y:(row+.5)*innerHeight/rows+(Math.random()-.5)*75});
-    // More small white baby's breath and pink chrysanthemums; the larger blooms are accents.
-    const count=Math.max(88,cells.length*2);
-    for(let i=0;i<count;i++){
-      const cell=cells[i%cells.length],isAccent=i%7===0;
-      const file=isAccent?pickFlower(accents):(i%3===0?pickFlower(chrysanthemums):pickFlower(babyBreath));
-      const img=document.createElement('img');img.className='transition-flower';img.alt='';img.draggable=false;
-      img.src=`assets/flowers/${file}`;
-      const size=isAccent?145+Math.random()*70:125+Math.random()*95;
-      img.style.setProperty('--x',`${cell.x}px`);img.style.setProperty('--y',`${cell.y}px`);
-      img.style.setProperty('--size',`${size}px`);
-      img.style.setProperty('--rot',`${Math.random()*360}deg`);
-      img.style.setProperty('--delay',`${Math.random()*.85}s`);
-      img.style.setProperty('--dur',`${3.25+Math.random()*.55}s`);
-      img.style.setProperty('--layer',String(i%5));
-      if(Math.random()>.5){img.classList.add('mirrored');img.style.setProperty('--flip','-1');}else img.style.setProperty('--flip','1');
-      burst.appendChild(img);
-    }
-    // A soft pink veil washes over the flowers before the letter room is revealed.
-    setTimeout(()=>{$('haze').classList.add('haze-on');},4900);
+    burst.style.background='transparent';
+    const w=innerWidth,h=innerHeight;
+    const box=$('envelopeTap').getBoundingClientRect(),ox=box.left+box.width/2,oy=box.top+box.height/2;
+    const gap=Math.min(135,Math.max(85,w/9)),far=Math.hypot(Math.max(ox,w-ox),Math.max(oy,h-oy));
+    const big=[...accents,...accents,...chrysanthemums],small=babyBreath.slice(2);
+    let i=0;
+    for(let layer=0;layer<2;layer++)
+      for(let y=layer*gap/2-gap/2;y<=h+gap;y+=gap)
+        for(let x=layer*gap/2-gap/2;x<=w+gap;x+=gap,i++){
+          const px=x+(Math.random()-.5)*gap*.5,py=y+(Math.random()-.5)*gap*.5;
+          const size=gap*(1.8+Math.random()*.6),rot=Math.random()*360,flip=Math.random()>.5?-1:1;
+          const img=document.createElement('img');img.alt='';img.draggable=false;
+          img.src=`assets/flowers/${pickFlower(i%6===0?small:big)}`;
+          img.style.cssText=`position:absolute;left:${px}px;top:${py}px;width:${size}px;max-width:none;opacity:0;z-index:${Math.floor(Math.random()*6)}`;
+          burst.appendChild(img);
+          img.animate([
+            {opacity:0,transform:`translate(-50%,-50%) translate(${ox-px}px,${oy-py}px) rotate(${rot-35}deg) scale(${.08*flip},.08)`},
+            {opacity:1,offset:.2},
+            {opacity:1,transform:`translate(-50%,-50%) translate(0px,0px) rotate(${rot}deg) scale(${flip},1)`}
+          ],{duration:1500,delay:Math.hypot(px-ox,py-oy)/far*1400+Math.random()*200,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'});
+        }
+    // Fill any small gaps with pink once the flowers reach the edges.
+    burst.animate([{backgroundColor:'rgba(246,217,213,0)'},{backgroundColor:'rgba(246,217,213,1)'}],{duration:700,delay:2500,fill:'forwards'});
+    // Swap to the letter underneath, then dissolve the flowers to reveal it.
     setTimeout(()=>{
       envelopeScene.classList.add('hidden');letterScene.classList.remove('hidden');
-      burst.classList.remove('active');burst.classList.add('finished');
-      $('haze').classList.remove('haze-on');window.scrollTo(0,0);initializeLetter();
-      setTimeout(()=>{burst.innerHTML='';burst.classList.remove('finished');},900);
-    },6500);
+      window.scrollTo(0,0);initializeLetter();
+      burst.animate([{opacity:1},{opacity:0}],{duration:1500,easing:'ease-in-out',fill:'forwards'});
+      setTimeout(()=>{burst.classList.remove('active');burst.innerHTML='';burst.getAnimations().forEach(a=>a.cancel());},1550);
+    },4600);
   }
   $('envelopeTap').addEventListener('click',openEnvelope);
   $('envelopeTap').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEnvelope();}});
