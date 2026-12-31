@@ -24,9 +24,15 @@ const CONTENT = {
   timerSeconds: 10,
 
   gifs: [
-    "[paste gif 1 link here]",
-    "[paste gif 2 link here]",
-    "[paste gif 3 link here]"
+    "assets/gifs/gif-01.gif",
+    "assets/gifs/gif-02.gif",
+    "assets/gifs/gif-03.gif",
+    "assets/gifs/gif-04.gif",
+    "assets/gifs/gif-05.gif",
+    "assets/gifs/gif-06.gif",
+    "assets/gifs/gif-07.gif",
+    "assets/gifs/gif-08.gif",
+    "assets/gifs/gif-09.gif"
   ]
 };
 
