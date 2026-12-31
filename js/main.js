@@ -33,9 +33,8 @@
   if(document.querySelector('meta[name="skip-button"]')?.content.trim().toLowerCase()==='[y]'){
     $('skipButton').classList.remove('hidden');
     $('skipButton').addEventListener('click',()=>{
-      clearInterval(timerHandle);audio();
-      timerScene.classList.add('hidden');letterScene.classList.remove('hidden');
-      window.scrollTo(0,0);initializeLetter();
+      // Jump to the envelope; tapping it plays the flower transition as usual.
+      audio();showEnvelope();
     });
   }
   if(C.timerMode==='date' && new Date(C.targetDate).getTime()<=Date.now()){timerScene.classList.add('hidden');showEnvelope();}
