@@ -7,7 +7,7 @@
   <title>A little New Year letter</title>
   <!-- SKIP BUTTON: content="[y]" shows it, content="[x]" removes it -->
   <meta name="skip-button" content="[y]">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=4">
   <script src="content.js"></script>
 </head>
 <body>
@@ -32,7 +32,6 @@
         </div>
       </div>
       <p class="tap-caption">Tap to open</p>
-      <div id="flowerBurst" aria-hidden="true"></div>
     </section>
 
     <section id="letterScene" class="scene letter-scene hidden">
@@ -81,7 +80,8 @@
       </div>
     </section>
   </main>
+  <div id="flowerBurst" class="flower-transition" aria-hidden="true"></div>
   <div id="haze" class="haze"></div>
-  <script src="js/main.js?v=2"></script>
+  <script src="js/main.js?v=4"></script>
 </body>
 </html>

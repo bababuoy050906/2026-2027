@@ -39,32 +39,49 @@
     });
   }
   if(C.timerMode==='date' && new Date(C.targetDate).getTime()<=Date.now()){timerScene.classList.add('hidden');showEnvelope();}
-  const flowerFiles=[
-    'babys_breath_01.png','babys_breath_02.png','babys_breath_05.png','babys_breath_06.png','babys_breath_07.png','babys_breath_09.png','babys_breath_12.png','babys_breath_13.png','babys_breath_14.png','babys_breath_18.png',
-    'chrysanthemum_01.png','chrysanthemum_02.png','chrysanthemum_04.png','chrysanthemum_07.png','chrysanthemum_09.png','chrysanthemum_10.png','chrysanthemum_11.png','chrysanthemum_13.png',
-    'peony_01.png','peony_02.png','rose_02.png','rose_03.png','lily_02.png','hydrangea_02.png'
-  ];
+  // Flower artwork is intentionally repeated in a dense, full-screen collage.
+  // The video uses a wave of blossoms that becomes a wall of flowers, not a few scattered sprites.
+  const babyBreath=['babys_breath_01.png','babys_breath_02.png','babys_breath_05.png','babys_breath_06.png','babys_breath_07.png','babys_breath_09.png','babys_breath_12.png','babys_breath_13.png','babys_breath_14.png','babys_breath_18.png'];
+  const chrysanthemums=['chrysanthemum_01.png','chrysanthemum_02.png','chrysanthemum_04.png','chrysanthemum_07.png','chrysanthemum_09.png','chrysanthemum_10.png','chrysanthemum_11.png','chrysanthemum_13.png'];
+  const accents=['peony_01.png','peony_02.png','rose_02.png','rose_03.png','lily_02.png','hydrangea_02.png'];
+  const pickFlower=a=>a[Math.floor(Math.random()*a.length)];
+  // Load the artwork early so no blossom is missing when the envelope is tapped.
+  const preloaded=[...babyBreath,...chrysanthemums,...accents].map(f=>{const im=new Image();im.src=`assets/flowers/${f}`;return im;});
   let opening=false;
   function openEnvelope(){
-    if(opening)return;opening=true;audio();$('envelopeTap').classList.add('opened');$('envelopeTap').querySelector('.envelope').classList.add('open');
-    const burst=$('flowerBurst'),count=94;
+    if(opening)return;opening=true;audio();
+    $('envelopeTap').classList.add('opened');
+    $('envelopeTap').querySelector('.envelope').classList.add('open');
+    const burst=$('flowerBurst'); burst.innerHTML=''; burst.classList.add('active');
+    // Staggered, overlapping target positions guarantee edge-to-edge coverage on phones and desktop.
+    const cols=Math.max(5,Math.ceil(innerWidth/105)), rows=Math.max(4,Math.ceil(innerHeight/118));
+    const cells=[];
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)cells.push({x:(col+.5)*innerWidth/cols+(Math.random()-.5)*70,y:(row+.5)*innerHeight/rows+(Math.random()-.5)*75});
+    // More small white baby's breath and pink chrysanthemums; the larger blooms are accents.
+    const count=Math.max(88,cells.length*2);
     for(let i=0;i<count;i++){
-      const img=document.createElement('img');img.className='transition-flower';
-      const file=flowerFiles[i%flowerFiles.length];img.src=`assets/flowers/${file}`;
-      const accent=/peony|rose|lily|hydrangea/.test(file);
-      const angle=Math.random()*Math.PI*2,dist=window.innerWidth*.38+Math.random()*window.innerWidth*.42;
-      img.style.setProperty('--x',`${Math.cos(angle)*dist}px`);img.style.setProperty('--y',`${Math.sin(angle)*dist*.72}px`);
-      img.style.setProperty('--size',`${accent?90+Math.random()*45:65+Math.random()*52}px`);
-      img.style.setProperty('--rot',`${Math.random()*360}deg`);img.style.setProperty('--delay',`${Math.random()*.85}s`);img.style.setProperty('--dur',`${4.8+Math.random()*1.2}s`);
-      if(Math.random()>.5)img.style.transform+=' scaleX(-1)';
+      const cell=cells[i%cells.length],isAccent=i%7===0;
+      const file=isAccent?pickFlower(accents):(i%3===0?pickFlower(chrysanthemums):pickFlower(babyBreath));
+      const img=document.createElement('img');img.className='transition-flower';img.alt='';img.draggable=false;
+      img.src=`assets/flowers/${file}`;
+      const size=isAccent?145+Math.random()*70:125+Math.random()*95;
+      img.style.setProperty('--x',`${cell.x}px`);img.style.setProperty('--y',`${cell.y}px`);
+      img.style.setProperty('--size',`${size}px`);
+      img.style.setProperty('--rot',`${Math.random()*360}deg`);
+      img.style.setProperty('--delay',`${Math.random()*.85}s`);
+      img.style.setProperty('--dur',`${3.25+Math.random()*.55}s`);
+      img.style.setProperty('--layer',String(i%5));
+      if(Math.random()>.5){img.classList.add('mirrored');img.style.setProperty('--flip','-1');}else img.style.setProperty('--flip','1');
       burst.appendChild(img);
     }
-    $('haze').style.opacity='0';
-    setTimeout(()=>$('haze').style.opacity='.94',6200);
+    // A soft pink veil washes over the flowers before the letter room is revealed.
+    setTimeout(()=>{$('haze').classList.add('haze-on');},4900);
     setTimeout(()=>{
       envelopeScene.classList.add('hidden');letterScene.classList.remove('hidden');
-      $('haze').style.opacity='0';window.scrollTo(0,0);initializeLetter();
-    },7900);
+      burst.classList.remove('active');burst.classList.add('finished');
+      $('haze').classList.remove('haze-on');window.scrollTo(0,0);initializeLetter();
+      setTimeout(()=>{burst.innerHTML='';burst.classList.remove('finished');},900);
+    },6500);
   }
   $('envelopeTap').addEventListener('click',openEnvelope);
   $('envelopeTap').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEnvelope();}});
