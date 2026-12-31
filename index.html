@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f1e8d6">
+  <title>A little New Year letter</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="content.js"></script>
+</head>
+<body>
+  <main id="experience">
+    <section id="timerScene" class="scene timer-scene">
+      <div class="paper-specks"></div>
+      <div class="tiny-flower flower-a">✿</div><div class="tiny-flower flower-b">❀</div>
+      <p class="eyebrow">A little something, just for you</p>
+      <button id="beginButton" class="text-button">Tap to begin</button>
+      <div id="countdown" class="countdown" aria-live="polite">00 : 00 : 00</div>
+      <p class="timer-note">until a new chapter begins</p>
+    </section>
+
+    <section id="envelopeScene" class="scene envelope-scene hidden">
+      <div class="envelope-wrap" id="envelopeTap" role="button" tabindex="0" aria-label="Open the envelope">
+        <div class="envelope">
+          <div class="env-back"></div><div class="env-letter"></div>
+          <div class="env-left"></div><div class="env-right"></div><div class="env-flap"></div>
+          <div class="env-front"></div>
+          <div class="env-bloom">✿</div><div class="wax">✧</div>
+        </div>
+      </div>
+      <p class="tap-caption">Tap to open</p>
+      <div id="flowerBurst" aria-hidden="true"></div>
+    </section>
+
+    <section id="letterScene" class="scene letter-scene hidden">
+      <div class="room-curtain curtain-left"></div><div class="room-curtain curtain-right"></div>
+      <div class="room-plant plant-left">❧</div><div class="room-plant plant-right">❧</div>
+      <article class="letter-page">
+        <header class="page-heading">
+          <p class="to-from">FOR <span id="toName"></span> &nbsp; · &nbsp; FROM <span id="fromName"></span></p>
+          <h1 id="pageTitle"></h1>
+        </header>
+        <section class="cassette-card">
+          <div class="cassette">
+            <div class="cassette-top"><span class="cassette-brand">a little mixtape</span><span class="leaf-mark">❧</span></div>
+            <div class="cassette-window">
+              <div class="reel reel-one"><i></i></div><div class="tape-ribbon"></div><div class="reel reel-two"><i></i></div>
+            </div>
+            <div class="cassette-label"><b id="songTitle"></b><small id="songArtist"></small></div>
+            <div class="cassette-screws"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="song-controls">
+            <button id="playButton" class="play-button" aria-label="Play song">▶</button>
+            <span id="songStatus">one song, saved for you</span>
+          </div>
+          <div id="songMount"></div>
+        </section>
+        <div class="letter-layout">
+          <div class="letter-copy">
+            <div class="letter-paper">
+              <p class="liner-label">A NOTE FOR YOU · NEW YEAR EDITION</p>
+              <div id="letterText" class="letter-text"></div>
+              <p class="letter-signoff">with all my love ♡</p>
+            </div>
+          </div>
+          <aside id="gifRail" class="gif-rail" aria-label="Little memories"></aside>
+        </div>
+        <p class="scroll-whisper">keep going, there's a little more below ↓</p>
+      </article>
+      <div id="nightOverlay" class="night-overlay" aria-hidden="true">
+        <div class="stars"></div><div class="stars stars-two"></div>
+      </div>
+      <div id="fireworkLayer" class="firework-layer hidden">
+        <canvas id="fireworksCanvas"></canvas>
+        <p id="finalMessage" class="final-message"></p>
+        <p id="tapAnywhere" class="tap-anywhere">Tap anywhere</p>
+        <p class="firework-credit">Firework interaction inspired by <a href="https://github.com/Srv99x/Firework-Simulator-v3">Firework Simulator v3</a>.</p>
+      </div>
+    </section>
+  </main>
+  <div id="haze" class="haze"></div>
+  <script src="js/main.js"></script>
+</body>
+</html>

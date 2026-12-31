@@ -1,0 +1,1 @@
+Optional image assets folder. The flower transition uses the supplied transparent PNGs in ../flowers/.

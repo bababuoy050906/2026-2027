@@ -1,0 +1,1 @@
+Place your GIF files here as gif-01.gif through gif-12.gif. Missing files are replaced by a decorative placeholder. Update the CONTENT.gifs array in ../content.js to add or remove frames.

@@ -1,0 +1,1 @@
+No external audio files are required. Timer ticks, the countdown chime, and firework launch/burst sounds are synthesized locally with the Web Audio API.
